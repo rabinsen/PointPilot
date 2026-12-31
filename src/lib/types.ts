@@ -1,0 +1,50 @@
+export type DealStatus = "verified" | "estimated";
+
+export type FlightDeal = {
+  id: string;
+  airline: string;
+  operatingAirline: string;
+  origin: string;
+  destination: string;
+  departureDate: string;
+  arrivalDate: string;
+  departureTime: string;
+  arrivalTime: string;
+  duration: string;
+  stops: number;
+  cabin: "Economy" | "Premium Economy" | "Business" | "First";
+  partner: string;
+  awardPoints: number;
+  chasePoints: number;
+  transferRatio: string;
+  taxes: number;
+  cashPrice: number;
+  cpp: number;
+  valuation: "Excellent" | "Good" | "Average" | "Poor";
+  status: DealStatus;
+  lastChecked: string;
+  bookingUrl: string;
+};
+
+export type HotelDeal = {
+  id: string;
+  name: string;
+  city: string;
+  brand: string;
+  category: number;
+  checkIn: string;
+  checkOut: string;
+  nights: number;
+  roomType: string;
+  partner: string;
+  awardPoints: number;
+  chasePoints: number;
+  transferRatio: string;
+  taxesAndFees: number;
+  cashPrice: number;
+  cpp: number;
+  valuation: "Excellent" | "Good" | "Average" | "Poor";
+  status: DealStatus;
+  lastChecked: string;
+  bookingUrl: string;
+};

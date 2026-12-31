@@ -1,0 +1,283 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum CardType {
+  SAPPHIRE_PREFERRED
+  SAPPHIRE_RESERVE
+}
+
+enum DealStatus {
+  DEMO
+  ESTIMATED
+  VERIFIED
+  UNAVAILABLE
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  passwordHash String?
+  cards     CreditCard[]
+  accounts  RewardsAccount[]
+  searches  Search[]
+  savedDeals SavedDeal[]
+  travelers Traveler[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model CreditCard {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cardType  CardType
+  nickname  String?
+  createdAt DateTime @default(now())
+
+  @@unique([userId, cardType])
+  @@index([userId])
+}
+
+model RewardsAccount {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  programId String
+  program   LoyaltyProgram @relation(fields: [programId], references: [id])
+  balance   Int
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, programId])
+  @@index([userId])
+}
+
+model LoyaltyProgram {
+  id            String   @id @default(cuid())
+  name          String   @unique
+  type          String
+  partnerType   String
+  active        Boolean  @default(true)
+  accounts      RewardsAccount[]
+  transferPartners TransferPartner[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model TransferPartner {
+  id           String   @id @default(cuid())
+  programId    String
+  program      LoyaltyProgram @relation(fields: [programId], references: [id])
+  partnerName  String
+  ratioNumerator Int @default(1)
+  ratioDenominator Int @default(1)
+  ratios       TransferRatio[]
+  bonuses      TransferBonus[]
+  active       Boolean @default(true)
+
+  @@index([programId])
+  @@index([active])
+}
+
+model TransferRatio {
+  id         String   @id @default(cuid())
+  partnerId  String
+  partner    TransferPartner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  numerator  Int
+  denominator Int
+  effectiveFrom DateTime
+  effectiveTo   DateTime?
+  createdAt  DateTime @default(now())
+
+  @@index([partnerId, effectiveFrom])
+}
+
+model TransferBonus {
+  id         String   @id @default(cuid())
+  partnerId  String
+  partner    TransferPartner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  bonusPercent Int
+  effectiveFrom DateTime
+  effectiveTo   DateTime
+  verified   Boolean @default(false)
+  sourceUrl  String?
+  createdAt  DateTime @default(now())
+
+  @@index([partnerId, effectiveFrom, effectiveTo])
+}
+
+model Search {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  payload   Json
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model FlightSearch {
+  id             String   @id @default(cuid())
+  origin         String
+  destination    String
+  travelMonths   String[]
+  flexibleDates  Boolean  @default(true)
+  tripType       String
+  departureDate  DateTime?
+  returnDate     DateTime?
+  adults         Int
+  children       Int      @default(0)
+  infants        Int      @default(0)
+  cabin          String
+  preferredAirlines String[]
+  maxConnections Int?
+  cardType       CardType?
+  chasePoints    Int?
+  cashBudget     Int?
+  deals          FlightDeal[]
+  createdAt      DateTime @default(now())
+
+  @@index([origin, destination, departureDate])
+}
+
+model FlightDeal {
+  id            String   @id @default(cuid())
+  searchId      String?
+  search        FlightSearch? @relation(fields: [searchId], references: [id])
+  airline       String
+  operatingAirline String
+  origin        String
+  destination   String
+  departureDate DateTime
+  arrivalDate   DateTime
+  cabin         String
+  durationMinutes Int
+  stops         Int
+  partnerName   String
+  awardPoints   Int
+  chasePoints   Int
+  taxes         Int
+  cashPrice     Int
+  cpp           Float
+  status        DealStatus
+  sourceUrl     String
+  lastChecked   DateTime
+  createdAt     DateTime @default(now())
+
+  @@index([origin, destination, departureDate])
+  @@index([cpp])
+  @@index([status])
+}
+
+model HotelSearch {
+  id          String   @id @default(cuid())
+  destination String
+  checkIn     DateTime
+  checkOut    DateTime
+  adults      Int
+  children    Int      @default(0)
+  rooms       Int      @default(1)
+  category    String?
+  chasePoints Int?
+  cashBudget  Int?
+  preferredBrands String[]
+  deals       HotelDeal[]
+  createdAt   DateTime @default(now())
+
+  @@index([destination, checkIn, checkOut])
+}
+
+model HotelDeal {
+  id            String   @id @default(cuid())
+  searchId      String?
+  search        HotelSearch? @relation(fields: [searchId], references: [id])
+  name          String
+  city          String
+  brand         String
+  category      Int
+  checkIn       DateTime
+  checkOut      DateTime
+  roomType      String
+  partnerName   String
+  awardPoints   Int
+  chasePoints   Int
+  taxesAndFees  Int
+  cashPrice     Int
+  cpp           Float
+  status        DealStatus
+  sourceUrl     String
+  lastChecked   DateTime
+  createdAt     DateTime @default(now())
+
+  @@index([city, checkIn])
+  @@index([cpp])
+  @@index([status])
+}
+
+model SavedDeal {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dealType  String
+  dealId    String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, dealType, dealId])
+  @@index([userId, createdAt])
+}
+
+model PointsValuation {
+  id               String   @id @default(cuid())
+  loyaltyProgramId String
+  cashPrice        Int
+  awardFees        Int
+  partnerPoints    Int
+  chasePoints      Int
+  cpp              Float
+  quality          String
+  createdAt        DateTime @default(now())
+
+  @@index([loyaltyProgramId])
+}
+
+model Provider {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  type      String
+  active    Boolean  @default(false)
+  baseUrl   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  checks    AvailabilityCheck[]
+}
+
+model AvailabilityCheck {
+  id        String   @id @default(cuid())
+  providerId String
+  provider  Provider @relation(fields: [providerId], references: [id])
+  dealType  String
+  dealId    String
+  status    DealStatus
+  checkedAt DateTime @default(now())
+  expiresAt DateTime?
+
+  @@index([providerId, checkedAt])
+  @@index([dealType, dealId])
+}
+
+model Traveler {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  type      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
